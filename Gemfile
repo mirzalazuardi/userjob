@@ -50,6 +50,8 @@ group :development, :test do
   gem "rspec-rails", "~> 7.1"
   gem "factory_bot_rails", "~> 6.4"
   gem "faker", "~> 3.5"
+  gem "rails-pry", "~> 0.0.1"
 end
+
 
 
