@@ -6,16 +6,23 @@ module Api
       # GET /api/v1/jobs
       def index
         if params[:user_id]
-          @jobs = Job.where(user_id: params[:user_idd])
+          @jobs = Rails.cache.fetch("user_jobs/#{params[:user_id]}", expires_in: 12.hours) do
+            Job.includes(:user).where(user_id: params[:user_id]).to_a
+          end
         else
-          @jobs = Job.all
+          @jobs = Rails.cache.fetch('all_jobs', expires_in: 12.hours) do
+            Job.includes(:user).to_a
+          end
         end
-        render json: @jobs
+        render json: @jobs, each_serializer: JobSerializer
       end
 
       # GET /api/v1/jobs/1
       def show
-        render json: @job
+        cached_job = Rails.cache.fetch("job/#{@job.id}-#{@job.updated_at}", expires_in: 12.hours) do
+          Job.includes(:user).find(@job.id)
+        end
+        render json: cached_job, serializer: JobSerializer
       end
 
       # POST /api/v1/jobs
@@ -23,6 +30,7 @@ module Api
         @job = Job.new(job_params)
 
         if @job.save
+          expire_cache
           render json: @job, status: :created
         else
           render json: { errors: @job.errors.full_messages }, status: :unprocessable_entity
@@ -32,7 +40,8 @@ module Api
       # PATCH/PUT /api/v1/jobs/1
       def update
         if @job.update(job_params)
-          render json: @job
+          expire_cache
+          render json: @job, serializer: JobSerializer
         else
           render json: { errors: @job.errors.full_messages }, status: :unprocessable_entity
         end
@@ -41,6 +50,7 @@ module Api
       # DELETE /api/v1/jobs/1
       def destroy
         @job.destroy
+        expire_cache
         head :no_content
       end
 
@@ -52,6 +62,12 @@ module Api
 
       def job_params
         params.require(:job).permit(:title, :description, :status, :user_id)
+      end
+
+      def expire_cache
+        Rails.cache.delete('all_jobs') # Clear the global jobs cache
+        Rails.cache.delete("user_jobs/#{@job.user_id}") if @job # Clear user-specific jobs cache
+        Rails.cache.delete("job/#{@job.id}-#{@job.updated_at}") if @job # Clear job-specific cache
       end
     end
   end
