@@ -6,14 +6,17 @@ module Api
       # GET /api/v1/users
       def index
         @users = Rails.cache.fetch('users_all', expires_in: 12.hours) do
-          User.all.to_a
+          User.includes(:jobs).to_a
         end
-        render json: @users
+        render json: @users, each_serializer: UserSerializer
       end
 
       # GET /api/v1/users/1
       def show
-        render json: @user
+        cached_user = Rails.cache.fetch("user/#{@user.id}-#{@user.updated_at}", expires_in: 12.hours) do
+          User.includes(:jobs).find(@user.id) # Eager load jobs to avoid N+1 queries
+        end
+        render json: cached_user, serializer: UserSerializer
       end
 
       # POST /api/v1/users
@@ -21,7 +24,7 @@ module Api
         @user = User.new(user_params)
 
         if @user.save
-          Rails.cache.delete('users_all')
+          expire_cache
           render json: @user, status: :created
         else
           render json: { errors: @user.errors.full_messages }, status: :unprocessable_entity
@@ -31,7 +34,7 @@ module Api
       # PATCH/PUT /api/v1/users/1
       def update
         if @user.update(user_params)
-          Rails.cache.delete('users_all')
+          expire_cache
           render json: @user
         else
           render json: { errors: @user.errors.full_messages }, status: :unprocessable_entity
@@ -41,7 +44,7 @@ module Api
       # DELETE /api/v1/users/1
       def destroy
         @user.destroy
-        Rails.cache.delete('users_all')
+        expire_cache
         head :no_content
       end
 
@@ -53,6 +56,11 @@ module Api
 
       def user_params
         params.require(:user).permit(:name, :email, :phone)
+      end
+
+      def expire_cache
+        Rails.cache.delete('users_all')
+        Rails.cache.delete("user/#{@user.id}-#{@user.updated_at}") if @user
       end
     end
   end
