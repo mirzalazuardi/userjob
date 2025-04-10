@@ -52,4 +52,5 @@ group :development, :test do
   gem "faker", "~> 3.5"
   gem "pry", "~> 0.15.2"
   gem "rails-pry", "~> 0.0.1"
+  gem "shoulda-matchers", "~> 6.4"
 end
