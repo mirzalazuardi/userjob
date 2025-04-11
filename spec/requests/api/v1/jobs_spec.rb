@@ -60,13 +60,13 @@ RSpec.describe 'Jobs API', type: :request do
       end
     end
 
-    context 'when the request is invalid' do
-      before { post '/api/v1/jobs', params: { job: { title: nil, description: 'Job Description', status: 'pending', user_id: user_id } } }
+    describe 'Validations' do
+      user = User.last
+      valid_attrs = { title: 'New Job', description: 'Job Description',
+                      status: 'pending', user: user }
+      subj = Job.new(**valid_attrs)
 
-      it 'returns a validation failure message' do
-        expect(json['errors'].include?("Title can't be blank")).to eq true
-        expect(response).to have_http_status(:unprocessable_entity)
-      end
+      it_behaves_like 'valid job validator', subj, valid_attrs
     end
   end
 
