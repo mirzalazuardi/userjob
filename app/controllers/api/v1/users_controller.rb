@@ -5,9 +5,7 @@ module Api
 
       # GET /api/v1/users
       def index
-        @q = User.ransack(params[:q])
-        @users = @q.result(distinct: true)
-          .includes(:jobs).paginate(page: params[:page], per_page: 10)
+        user_process
 
         render json: {
           users: @users,
@@ -67,8 +65,22 @@ module Api
       end
 
       def expire_cache
-        Rails.cache.delete_matched("users_page_*")
+        Rails.cache.delete_matched("users_search_*")
+        Rails.cache.delete_matched("all_users_page_*")
         Rails.cache.delete("user/#{@user.id}-#{@user.updated_at}") if @user
+      end
+
+      def user_process
+        if params[:q].blank?
+          @users = Rails.cache.fetch("all_users_page_#{params[:page]}", expires_in: 11.hours) do
+            User.includes(:jobs).paginate(page: params[:page], per_page: 9)
+          end
+        else
+          @q = User.ransack(params[:q])
+          @users = Rails.cache.fetch("users_search_#{params[:q]}_page_#{params[:page]}", expires_in: 12.hours) do
+            @q.result(distinct: true).includes(:user).paginate(page: params[:page], per_page: 10)
+          end
+        end
       end
     end
   end
