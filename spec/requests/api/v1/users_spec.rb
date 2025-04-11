@@ -1,7 +1,7 @@
 require 'rails_helper'
 
 RSpec.describe 'Users API', type: :request do
-  let!(:users) { create_list(:user, 10) }
+  let!(:users) { create_list(:user, 30) }
   let(:user_id) { users.first.id }
 
   # GET /api/v1/users
@@ -10,7 +10,7 @@ RSpec.describe 'Users API', type: :request do
 
     it 'returns users' do
       expect(json).not_to be_empty
-      expect(json.size).to eq(10)
+      expect(json['meta']['total_entries']).to eq(30)
     end
 
     it 'returns status code 200' do
