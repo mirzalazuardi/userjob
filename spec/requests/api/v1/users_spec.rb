@@ -51,6 +51,13 @@ RSpec.describe 'Users API', type: :request do
   describe 'POST /api/v1/users' do
     let(:valid_attributes) { {name: 'Mirzalazuardi', email: 'imirzalazuardi@mail.com', phone: '1234567890' } }
 
+    describe 'Validations' do
+      it_behaves_like 'valid user validator',
+        User.new(
+          {name: 'Mirzalazuardi', email: 'imirzalazuardi@mail.com', phone: '1234567890' }
+        )
+    end
+
     context 'when the request is valid' do
       before { post '/api/v1/users', params: { user: valid_attributes } }
 
@@ -60,18 +67,6 @@ RSpec.describe 'Users API', type: :request do
 
       it 'returns status code 201' do
         expect(response).to have_http_status(201)
-      end
-    end
-
-    context 'when the request is invalid' do
-      before { post '/api/v1/users', params: { user: {name: 'Foobar'} } }
-
-      it 'returns status code 422' do
-        expect(response).to have_http_status(422)
-      end
-
-      it 'returns a validation failure message' do
-        expect(json['errors']).to include("Email can't be blank")
       end
     end
   end

@@ -13,4 +13,8 @@ RSpec.describe User, type: :model do
     it { should allow_value('user@example.com').for(:email) }
     it { should_not allow_value('userexample.com').for(:email) }
   end
+
+  describe 'Validations' do
+    it_behaves_like 'valid user validator', User.new(name: 'John', email: 'john@example.com', phone: '123456')
+  end
 end
