@@ -19,7 +19,8 @@ module Api
 
       # GET /api/v1/users/1
       def show
-        cached_user = Rails.cache.fetch("user/#{@user.id}-#{@user.updated_at}", expires_in: 12.hours) do
+        attrs = ["user/#{@user.id}-#{@user.updated_at}", {expires_in: 12.hours}]
+        cached_user = Rails.cache.fetch(*attrs) do
           User.includes(:jobs).find(@user.id)
         end
         render json: cached_user, serializer: UserSerializer
@@ -72,13 +73,16 @@ module Api
 
       def user_process
         if params[:q].blank?
-          @users = Rails.cache.fetch("all_users_page_#{params[:page]}", expires_in: 11.hours) do
+          attrs = ["all_users_page_#{params[:page]}", {expires_in: 11.hours}]
+          @users = Rails.cache.fetch(*attrs) do
             User.includes(:jobs).paginate(page: params[:page], per_page: 9)
           end
         else
           @q = User.ransack(params[:q])
-          @users = Rails.cache.fetch("users_search_#{params[:q]}_page_#{params[:page]}", expires_in: 12.hours) do
-            @q.result(distinct: true).includes(:user).paginate(page: params[:page], per_page: 10)
+          attrs = ["users_search_#{params[:q]}_page_#{params[:page]}", {expires_in: 12.hours}]
+          @users = Rails.cache.fetch(*attrs) do
+            @q.result(distinct: true).includes(:user)
+              .paginate(page: params[:page], per_page: 10)
           end
         end
       end
