@@ -5,16 +5,25 @@ module Api
 
       # GET /api/v1/jobs
       def index
-        if params[:user_id]
-          @jobs = Rails.cache.fetch("user_jobs/#{params[:user_id]}", expires_in: 12.hours) do
-            Job.includes(:user).where(user_id: params[:user_id]).to_a
+        if params[:q].blank?
+          @jobs = Rails.cache.fetch("all_jobs_page_#{params[:page]}", expires_in: 12.hours) do
+            Job.includes(:user).paginate(page: params[:page], per_page: 10)
           end
         else
-          @jobs = Rails.cache.fetch('all_jobs', expires_in: 12.hours) do
-            Job.includes(:user).to_a
+          @q = Job.ransack(params[:q])
+          @jobs = Rails.cache.fetch("jobs_search_#{params[:q]}_page_#{params[:page]}", expires_in: 12.hours) do
+            @q.result(distinct: true).includes(:user).paginate(page: params[:page], per_page: 10)
           end
         end
-        render json: @jobs, each_serializer: JobSerializer
+
+        render json: {
+          jobs: @jobs,
+          meta: {
+            current_page: @jobs.current_page,
+            total_pages: @jobs.total_pages,
+            total_entries: @jobs.total_entries
+          }
+        }, each_serializer: JobSerializer
       end
 
       # GET /api/v1/jobs/1
@@ -65,9 +74,9 @@ module Api
       end
 
       def expire_cache
-        Rails.cache.delete('all_jobs') # Clear the global jobs cache
-        Rails.cache.delete("user_jobs/#{@job.user_id}") if @job # Clear user-specific jobs cache
-        Rails.cache.delete("job/#{@job.id}-#{@job.updated_at}") if @job # Clear job-specific cache
+        Rails.cache.delete_matched("jobs_search_*")
+        Rails.cache.delete_matched("all_jobs_page_*")
+        Rails.cache.delete("job/#{@job.id}-#{@job.updated_at}") if @job
       end
     end
   end
