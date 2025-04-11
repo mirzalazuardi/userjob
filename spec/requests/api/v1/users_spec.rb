@@ -48,10 +48,10 @@ RSpec.describe 'Users API', type: :request do
 
   # POST /api/v1/users
   describe 'POST /api/v1/users' do
-    let(:valid_attributes) { { user: {name: 'Mirzalazuardi', email: 'imirzalazuardi@mail.com', phone: '1234567890' }} }
+    let(:valid_attributes) { {name: 'Mirzalazuardi', email: 'imirzalazuardi@mail.com', phone: '1234567890' } }
 
     context 'when the request is valid' do
-      before { post '/api/v1/users', params: valid_attributes }
+      before { post '/api/v1/users', params: { user: valid_attributes } }
 
       it 'creates a user' do
         expect(json['name']).to eq('Mirzalazuardi')
@@ -77,11 +77,11 @@ RSpec.describe 'Users API', type: :request do
 
   # PUT /api/v1/users/:id
   describe 'PUT /api/v1/users/:id' do
-    let(:valid_attributes) { { user: { name: 'Hermawan' }} }
-    let(:invalid_attributes) { { user: { email: nil }} }
+    let(:valid_attributes) { { name: 'Hermawan' } }
+    let(:invalid_attributes) { { email: nil } }
 
     context 'when the record exists' do
-      before { put "/api/v1/users/#{user_id}", params: valid_attributes }
+      before { put "/api/v1/users/#{user_id}", params: { user: valid_attributes }}
 
       it 'updates the record' do
         expect(json['name']).to eq 'Hermawan'
@@ -93,7 +93,7 @@ RSpec.describe 'Users API', type: :request do
     end
 
     context 'when the request is invalid' do
-      before { put "/api/v1/users/#{user_id}", params: invalid_attributes }
+      before { put "/api/v1/users/#{user_id}", params: {user: invalid_attributes}} 
 
       it 'returns status code 422' do
         expect(response).to have_http_status(422)
