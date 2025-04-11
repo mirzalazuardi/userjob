@@ -16,7 +16,7 @@ RSpec.describe Job, type: :model do
     user = User.create(name: "Jane", email: "jane@example.com", phone: "123456") 
     valid_attrs = {title: 'Rails Developer',
                    description: 'Build things with Rails',
-                   status: 'pending', user: user
+                   status: 'pending', user: user}
     subj = Job.new(**valid_attrs)
 
     it_behaves_like 'valid job validator', subj, valid_attrs
