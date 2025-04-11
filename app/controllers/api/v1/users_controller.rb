@@ -5,16 +5,24 @@ module Api
 
       # GET /api/v1/users
       def index
-        @users = Rails.cache.fetch('users_all', expires_in: 12.hours) do
-          User.includes(:jobs).to_a
-        end
-        render json: @users, each_serializer: UserSerializer
+        @q = User.ransack(params[:q])
+        @users = @q.result(distinct: true)
+          .includes(:jobs).paginate(page: params[:page], per_page: 10)
+
+        render json: {
+          users: @users,
+          meta: {
+            current_page: @users.current_page,
+            total_pages: @users.total_pages,
+            total_entries: @users.total_entries
+          }
+        }, each_serializer: UserSerializer
       end
 
       # GET /api/v1/users/1
       def show
         cached_user = Rails.cache.fetch("user/#{@user.id}-#{@user.updated_at}", expires_in: 12.hours) do
-          User.includes(:jobs).find(@user.id) # Eager load jobs to avoid N+1 queries
+          User.includes(:jobs).find(@user.id)
         end
         render json: cached_user, serializer: UserSerializer
       end
@@ -35,7 +43,7 @@ module Api
       def update
         if @user.update(user_params)
           expire_cache
-          render json: @user
+          render json: @user, serializer: UserSerializer
         else
           render json: { errors: @user.errors.full_messages }, status: :unprocessable_entity
         end
@@ -59,7 +67,7 @@ module Api
       end
 
       def expire_cache
-        Rails.cache.delete('users_all')
+        Rails.cache.delete_matched("users_page_*")
         Rails.cache.delete("user/#{@user.id}-#{@user.updated_at}") if @user
       end
     end

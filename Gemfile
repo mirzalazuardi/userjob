@@ -54,3 +54,8 @@ group :development, :test do
   gem "rails-pry", "~> 0.0.1"
   gem "shoulda-matchers", "~> 6.4"
 end
+
+gem "will_paginate", "~> 4.0"
+gem "api-pagination", "~> 6.0"
+
+gem "ransack", "~> 4.3"
