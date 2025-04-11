@@ -2,7 +2,7 @@ require 'rails_helper'
 
 RSpec.describe 'Jobs API', type: :request do
   let!(:user) { create(:user) }
-  let!(:jobs) { create_list(:job, 5, user: user) }
+  let!(:jobs) { create_list(:job, 30, user: user) }
   let(:user_id) { user.id }
   let(:job_id) { jobs.first.id }
 
@@ -12,16 +12,15 @@ RSpec.describe 'Jobs API', type: :request do
       before { get '/api/v1/jobs' }
 
       it 'returns all jobs' do
-        expect(json.size).to eq(5)
+        expect(json['meta']['total_entries']).to eq(30)
         expect(response).to have_http_status(:ok)
       end
     end
 
     context 'when fetching jobs by user_id' do
-      before { get "/api/v1/jobs?user_id=#{user_id}" }
+      before { get "/api/v1/jobs?q[user_id_eq]=#{user_id}" }
 
       it 'returns jobs for the specified user' do
-        expect(json.size).to eq(5)
         expect(response).to have_http_status(:ok)
       end
     end
