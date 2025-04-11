@@ -5,16 +5,7 @@ module Api
 
       # GET /api/v1/jobs
       def index
-        if params[:q].blank?
-          @jobs = Rails.cache.fetch("all_jobs_page_#{params[:page]}", expires_in: 12.hours) do
-            Job.includes(:user).paginate(page: params[:page], per_page: 10)
-          end
-        else
-          @q = Job.ransack(params[:q])
-          @jobs = Rails.cache.fetch("jobs_search_#{params[:q]}_page_#{params[:page]}", expires_in: 12.hours) do
-            @q.result(distinct: true).includes(:user).paginate(page: params[:page], per_page: 10)
-          end
-        end
+        job_process
 
         render json: {
           jobs: @jobs,
@@ -77,6 +68,19 @@ module Api
         Rails.cache.delete_matched("jobs_search_*")
         Rails.cache.delete_matched("all_jobs_page_*")
         Rails.cache.delete("job/#{@job.id}-#{@job.updated_at}") if @job
+      end
+
+      def job_process
+        if params[:q].blank?
+          @jobs = Rails.cache.fetch("all_jobs_page_#{params[:page]}", expires_in: 12.hours) do
+            Job.includes(:user).paginate(page: params[:page], per_page: 10)
+          end
+        else
+          @q = Job.ransack(params[:q])
+          @jobs = Rails.cache.fetch("jobs_search_#{params[:q]}_page_#{params[:page]}", expires_in: 12.hours) do
+            @q.result(distinct: true).includes(:user).paginate(page: params[:page], per_page: 10)
+          end
+        end
       end
     end
   end
